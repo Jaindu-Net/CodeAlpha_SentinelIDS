@@ -1,0 +1,12 @@
+# SentinelIDS Trusted Lab Allowlist
+# Note: Hard-coded system protections (loopback, link-local, multicast,
+# local host NICs, default gateway, and OS DNS servers) are enforced
+# directly in response/allowlist.py and cannot be removed here.
+
+protected_cidrs:
+  - "127.0.0.0/8"
+  - "::1/128"
+
+# Add extra lab infrastructure IPs or subnets you never want quarantined
+# (e.g., hypervisor host management IP or router IP).
+trusted_hosts: []

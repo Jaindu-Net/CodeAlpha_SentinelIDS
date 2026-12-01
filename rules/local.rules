@@ -1,0 +1,75 @@
+# ==============================================================================
+# SentinelIDS Custom Suricata Detection Rules (Lab / Local Defensive Use Only)
+# ==============================================================================
+# All SIDs are in the local custom range >= 1000001.
+# Every rule embeds verified MITRE ATT&CK metadata (tactic + technique IDs)
+# so Suricata eve.json outputs feed directly into the SentinelIDS SOC matrix.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Rule 1: ICMP Sweep Detection
+# MITRE ATT&CK: T1018 (Remote System Discovery) | Tactic: TA0007 (Discovery)
+# Threshold set to 5 Echo Requests within 10s so standard Windows 4-packet `ping`
+# to a single host does not generate false positives.
+# ------------------------------------------------------------------------------
+alert icmp any any -> $HOME_NET any (msg:"SentinelIDS ICMP Sweep Detected"; itype:8; threshold:type threshold, track by_src, count 5, seconds 10; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_tactic_name Discovery, mitre_technique_id T1018, mitre_technique_name Remote_System_Discovery; sid:1000001; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 2: TCP SYN Port Scan (Threshold-Based)
+# MITRE ATT&CK: T1046 (Network Service Discovery) | Tactic: TA0007 (Discovery)
+# Note: MITRE updated T1046's title from Network Service Scanning to Network
+# Service Discovery. Uses threshold rather than per-packet alerting to limit flood.
+# ------------------------------------------------------------------------------
+alert tcp any any -> $HOME_NET any (msg:"SentinelIDS TCP SYN Port Scan Detected"; flags:S,CE; threshold:type threshold, track by_src, count 15, seconds 10; classtype:attempted-recon; metadata:mitre_tactic_id TA0007, mitre_tactic_name Discovery, mitre_technique_id T1046, mitre_technique_name Network_Service_Discovery; sid:1000002; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 3: Brute-Force Attempts on SSH / RDP / FTP (using detection_filter)
+# MITRE ATT&CK: T1110.001 (Brute Force: Password Guessing) | Tactic: TA0006
+# Note: SSH & RDP encrypt authentication payloads after handshake, so rules
+# monitor rapid repeated connection attempts; FTP inspects cleartext PASS / 530.
+# ------------------------------------------------------------------------------
+alert tcp any any -> $HOME_NET $SSH_PORTS (msg:"SentinelIDS SSH Brute-Force Connection Burst"; flow:to_server; flags:S,CE; detection_filter:track by_src, count 5, seconds 30; classtype:attempted-user; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1110.001, mitre_technique_name Brute_Force_Password_Guessing; sid:1000003; rev:1;)
+
+alert tcp any any -> $HOME_NET 3389 (msg:"SentinelIDS RDP Brute-Force Connection Burst"; flow:to_server; flags:S,CE; detection_filter:track by_src, count 5, seconds 30; classtype:attempted-user; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1110.001, mitre_technique_name Brute_Force_Password_Guessing; sid:1000004; rev:1;)
+
+alert tcp any any -> $HOME_NET 21 (msg:"SentinelIDS FTP Brute-Force PASS Attempts"; flow:established,to_server; content:"PASS "; nocase; depth:5; detection_filter:track by_src, count 5, seconds 30; classtype:attempted-user; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1110.001, mitre_technique_name Brute_Force_Password_Guessing; sid:1000005; rev:1;)
+
+alert tcp $HOME_NET 21 -> any any (msg:"SentinelIDS FTP Repeated Login Failures (530)"; flow:established,to_client; content:"530 "; depth:4; detection_filter:track by_dst, count 5, seconds 30; classtype:attempted-user; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1110.001, mitre_technique_name Brute_Force_Password_Guessing, attacker_field dest_ip; sid:1000006; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 4: Suspicious / Scanner HTTP User-Agent
+# MITRE ATT&CK: T1595 (Active Scanning) | Tactic: TA0043 (Reconnaissance)
+# ------------------------------------------------------------------------------
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"SentinelIDS Suspicious Scanner HTTP User-Agent"; flow:established,to_server; http.user_agent; pcre:"/(?:sqlmap|nikto|nmap|masscan|gobuster|dirbuster|ffuf|wfuzz|nuclei|hydra|zgrab|SentinelScanner)/i"; classtype:attempted-recon; metadata:mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595, mitre_technique_name Active_Scanning; sid:1000007; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 5: Plaintext Credentials in HTTP POST Body
+# MITRE ATT&CK: T1040 (Network Sniffing) | Tactic: TA0006 (Credential Access)
+# Justification: Cleartext HTTP authentication exposes credentials in transit
+# to wire capture (documented in MITRE T1040), unlike T1552.001 (files on disk).
+# ------------------------------------------------------------------------------
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"SentinelIDS Plaintext Credentials in HTTP POST Body"; flow:established,to_server; http.method; content:"POST"; http.request_body; pcre:"/(?:^|&|\"|\s)(?:password|passwd|pwd|pass|secret|api_key)\s*[=:]/i"; classtype:policy-violation; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1040, mitre_technique_name Network_Sniffing; sid:1000008; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 6: DNS Query to Test Malicious Domain
+# MITRE ATT&CK: T1071.004 (Application Layer Protocol: DNS) | Tactic: TA0011
+# Safety: Uses RFC 2606/6761 reserved .invalid/.test domains (zero external C2).
+# ------------------------------------------------------------------------------
+alert dns any any -> any any (msg:"SentinelIDS Test Malicious C2 Domain DNS Query"; dns.query; content:"c2-beacon.sentinel.invalid"; nocase; classtype:trojan-activity; metadata:mitre_tactic_id TA0011, mitre_tactic_name Command_and_Control, mitre_technique_id T1071.004, mitre_technique_name Application_Layer_Protocol_DNS; sid:1000009; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 7: High Connection / Packet Volume from Single Host (Possible DoS Pattern)
+# MITRE ATT&CK: T1498.001 (Network DoS: Direct Network Flood) | Tactic: TA0040
+# ------------------------------------------------------------------------------
+alert tcp any any -> $HOME_NET any (msg:"SentinelIDS High TCP SYN Volume (Possible DoS)"; flags:S,CE; threshold:type threshold, track by_src, count 100, seconds 5; classtype:attempted-dos; metadata:mitre_tactic_id TA0040, mitre_tactic_name Impact, mitre_technique_id T1498.001, mitre_technique_name Direct_Network_Flood; sid:1000010; rev:1;)
+
+alert udp any any -> $HOME_NET any (msg:"SentinelIDS High UDP Packet Volume (Possible DoS)"; threshold:type threshold, track by_src, count 150, seconds 5; classtype:attempted-dos; metadata:mitre_tactic_id TA0040, mitre_tactic_name Impact, mitre_technique_id T1498.001, mitre_technique_name Direct_Network_Flood; sid:1000011; rev:1;)
+
+# ------------------------------------------------------------------------------
+# Rule 8 (Custom Designed Rule): HTTP Path Traversal / Sensitive File Probe
+# MITRE ATT&CK: T1190 (Exploit Public-Facing Application) | Tactic: TA0001
+# Justification: Detects directory traversal and exposed secret probing (/.env,
+# /.git/config, win.ini, /etc/passwd) targeting web endpoints or the decoy HTTP
+# honeypot, providing Initial Access telemetry alongside Recon & Credential rules.
+# ------------------------------------------------------------------------------
+alert http any any -> $HOME_NET $HTTP_PORTS (msg:"SentinelIDS Custom HTTP Path Traversal or Sensitive File Probe"; flow:established,to_server; http.uri; pcre:"/(?:\.\.[\/\\]|%2e%2e|%252e%252e|\/\.env\b|\/\.git\/config|win\.ini|\/etc\/passwd)/i"; classtype:web-application-attack; metadata:mitre_tactic_id TA0001, mitre_tactic_name Initial_Access, mitre_technique_id T1190, mitre_technique_name Exploit_Public_Facing_Application; sid:1000012; rev:1;)

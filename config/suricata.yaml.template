@@ -1,0 +1,129 @@
+%YAML 1.1
+---
+# SentinelIDS Suricata Override Configuration (Windows 10/11 + Npcap)
+# Applied via --include on top of the official Suricata MSI suricata.yaml
+# (or standalone fallback). Rendered to config/suricata.yaml by start_suricata.ps1.
+
+vars:
+  address-groups:
+    HOME_NET: "{{HOME_NET}}"
+    # Set EXTERNAL_NET to "any" so local loopback / same-subnet lab tests match.
+    EXTERNAL_NET: "any"
+    HTTP_SERVERS: "$HOME_NET"
+    DNS_SERVERS: "$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "[80,8080,8088,8000,5000]"
+    SHELLCODE_PORTS: "!80"
+    SSH_PORTS: "[22,2222]"
+    TEREDO_PORTS: "3544"
+    GENEVE_PORTS: "6081"
+    VXLAN_PORTS: "4789"
+
+default-log-dir: "{{LOGS_DIR}}"
+
+outputs:
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      pcap-file: false
+      community-id: true
+      types:
+        - alert:
+            payload: yes
+            payload-buffer-size: 4kb
+            payload-printable: yes
+            packet: no
+            metadata: yes
+            http-body: yes
+            http-body-printable: yes
+            tagged-packets: yes
+        - http:
+            extended: yes
+        - dns:
+            query: yes
+            answer: yes
+        - tls:
+            extended: yes
+        - ssh
+        - rdp
+        - ftp
+        - flow
+        - stats:
+            totals: yes
+            threads: no
+            deltas: yes
+
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes
+    - file:
+        enabled: yes
+        level: info
+        filename: suricata.log
+
+pcap:
+  - interface: "{{CAPTURE_INTERFACE}}"
+    buffer-size: 16777216
+    # Required on Windows Npcap loopback and offloaded NICs to prevent false drops.
+    checksum-checks: no
+    promisc: no
+  - interface: default
+    checksum-checks: no
+
+pcap-file:
+  checksum-checks: no
+
+stream:
+  memcap: 64mb
+  checksum-validation: no
+  inline: auto
+
+# Shortened lab timeouts (emergency values strictly below regular values per Suricata 8).
+flow-timeouts:
+  default:
+    new: 5
+    established: 120
+    closed: 0
+    bypassed: 30
+    emergency-new: 2
+    emergency-established: 30
+    emergency-closed: 0
+    emergency-bypassed: 10
+  tcp:
+    new: 10
+    established: 120
+    closed: 5
+    timewait: 2
+    finwait: 2
+    emergency-new: 3
+    emergency-established: 30
+    emergency-closed: 2
+    emergency-bypassed: 10
+  udp:
+    new: 10
+    established: 60
+    emergency-new: 3
+    emergency-established: 20
+    emergency-bypassed: 10
+  icmp:
+    new: 5
+    established: 30
+    emergency-new: 2
+    emergency-established: 10
+    emergency-bypassed: 10
+
+default-rule-path: "{{RULES_DIR}}"
+rule-files:
+  - local.rules
+
+classification-file: "{{CLASSIFICATION_FILE}}"
+reference-config-file: "{{REFERENCE_FILE}}"
+threshold-file: "{{THRESHOLD_FILE}}"

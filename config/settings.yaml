@@ -1,0 +1,71 @@
+# SentinelIDS Global Settings
+# All paths relative to repository root unless specified as absolute paths.
+
+project:
+  name: "SentinelIDS"
+  lab_only: true
+
+suricata:
+  executable: "C:\\Program Files\\Suricata\\suricata.exe"
+  config_path: "config/suricata.yaml"
+  eve_log_path: "logs/eve.json"
+  # Suricata 8.0.8 on Windows crashes in msvcrt.dll on \Device\NPF_Loopback (DLT_NULL).
+  # Use a local Ethernet / VMware / Wi-Fi interface IP or GUID for live capture, or -Mode replay for PCAPs.
+  interface: "192.168.182.1"
+  home_net:
+    - "127.0.0.1/32"
+    - "192.168.0.0/16"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+
+ingestion:
+  poll_interval_seconds: 0.25
+  honeypot_log_path: "logs/honeypot_events.jsonl"
+
+correlation:
+  max_window_seconds: 300
+  cooldown_seconds: 60
+  rules:
+    corr_001_window_seconds: 60
+    corr_002_window_seconds: 120
+    corr_003_window_seconds: 180
+    corr_004_window_seconds: 90
+    corr_004_min_unique_ports: 3
+    corr_005_window_seconds: 30
+
+ml_anomaly:
+  enabled: true
+  window_seconds: 10
+  min_packets_per_window: 3
+  contamination: 0.02
+  n_estimators: 200
+  random_state: 42
+  model_path: "ml_anomaly/models/iforest_pipeline.joblib"
+  metrics_path: "ml_anomaly/models/baseline_metrics.json"
+
+honeypot:
+  enabled: true
+  # Bind strictly to loopback or an owned local lab IP.
+  bind_host: "127.0.0.1"
+  ssh_port: 2222
+  http_port: 8088
+  connection_timeout_seconds: 5.0
+  ssh_max_bytes: 1024
+  http_max_bytes: 4096
+
+response:
+  # SAFETY: Dry-run is ALWAYS the default. Set false only for explicit supervised lab tests.
+  dry_run: true
+  quarantine_ttl_minutes: 15
+  audit_log_path: "logs/response_audit.jsonl"
+  firewall_rule_group: "SentinelIDS"
+  notifications_enabled: true
+  allowlist_path: "config/allowlist.yaml"
+
+storage:
+  db_path: "data/sentinel_forensics.db"
+  busy_timeout_ms: 5000
+
+dashboard:
+  refresh_interval_seconds: 3
+  default_timeline_hours: 24
