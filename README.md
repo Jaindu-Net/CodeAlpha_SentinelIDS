@@ -1,10 +1,16 @@
 # SentinelIDS
 
-Multi-Stage Intrusion Detection, MITRE ATT&CK Mapping, Isolation Forest
-Anomaly Detection, Local Deception Honeypot & Auditable Response System for
-Windows 10/11 (Suricata 8 + Python 3.11+).
+> Multi-Stage Intrusion Detection, MITRE ATT&CK Mapping, ML Anomaly Scoring &
+> Auditable SOC Response (Windows 10/11)
 
-SentinelIDS is a modular host and network defensive security console and CLI
+![Python][badge-python]
+![Platform][badge-platform]
+![Engine][badge-suricata]
+![Modes][badge-modes]
+[![Tests][badge-tests]](#automated-tests)
+[![License][badge-license]](LICENSE)
+
+**SentinelIDS** is a modular host and network defensive security console and CLI
 pipeline. Going beyond isolated signature alerts, it tails live Suricata
 `eve.json` telemetry (or replays saved `.pcap` captures), captures unauthorized
 local probes via embedded SSH/HTTP decoy honeypots, correlates independent weak
@@ -436,6 +442,14 @@ Detailed notes live in
 
 ## Technology Stack
 
+![Python][badge-python]
+![Suricata][badge-suricata]
+![Streamlit][badge-streamlit]
+![Plotly][badge-plotly]
+![scikit-learn][badge-sklearn]
+![SQLite][badge-sqlite]
+![pytest][badge-pytest]
+
 | Component | Technology |
 | --- | --- |
 | **Packet Inspection & Rules** | Suricata `8.0.8` MSI + Npcap + custom `local.rules` with MITRE metadata |
@@ -470,4 +484,17 @@ Detailed notes live in
 
 ---
 
-**Developed by Jaindu De Zoysa** — *CodeAlpha Cyber Security Internship (Task 04)*
+**Developed by Jaindu De Zoysa** —
+*CodeAlpha Cyber Security Internship (Task 04)*
+
+[badge-python]: https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat&logo=python&logoColor=white
+[badge-platform]: https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat
+[badge-suricata]: https://img.shields.io/badge/Engine-Suricata%208.0.8-EF4444?style=flat
+[badge-modes]: https://img.shields.io/badge/Modes-SOC%20Web%20%2B%20CLI-0891B2?style=flat
+[badge-tests]: https://img.shields.io/badge/Tests-35%20Passing-10B981?style=flat
+[badge-license]: https://img.shields.io/badge/License-MIT-D97706?style=flat
+[badge-streamlit]: https://img.shields.io/badge/Streamlit-SOC%20UI-FF4B4B?style=flat&logo=streamlit&logoColor=white
+[badge-plotly]: https://img.shields.io/badge/Plotly-Charts-3F4F75?style=flat&logo=plotly&logoColor=white
+[badge-sklearn]: https://img.shields.io/badge/scikit--learn-IsolationForest-F7931E?style=flat&logo=scikitlearn&logoColor=white
+[badge-sqlite]: https://img.shields.io/badge/SQLite-WAL%20Forensics-003B57?style=flat&logo=sqlite&logoColor=white
+[badge-pytest]: https://img.shields.io/badge/pytest-35%20Tests-0A9EDC?style=flat&logo=pytest&logoColor=white
