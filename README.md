@@ -468,5 +468,6 @@ Detailed notes live in
 - **Open-Source Ecosystem:** Suricata, Npcap, Streamlit, Plotly, scikit-learn,
   Watchdog, NumPy, Pandas, PyYAML, winotify, and pytest.
 
-Developed by **Jaindu De Zoysa** (`Jaindu-Net`) — CodeAlpha Cyber Security
-Internship
+---
+
+**Developed by Jaindu De Zoysa** — *CodeAlpha Cyber Security Internship (Task 04)*
